@@ -14,10 +14,6 @@ export default function AppNavigator() {
     <NavigationContainer>
       <Stack.Navigator
         screenOptions={{
-          headerStyle: { backgroundColor: Colors.background },
-          headerTintColor: Colors.textPrimary,
-          headerTitleStyle: { ...Typography.subtitle, color: Colors.textPrimary },
-          headerShadowVisible: false,
           contentStyle: { backgroundColor: Colors.background },
           animation: "slide_from_right",
         }}

@@ -181,62 +181,67 @@ export default function HomeScreen({ navigation }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      {header}
-      {isInitialLoad ? (
-        <FlatList
-          key={`skeleton-${viewMode}`}
-          data={Array.from({ length: SKELETON_COUNT })}
-          keyExtractor={(_, i) => `sk-${i}`}
-          numColumns={viewMode === "grid" ? 2 : 1}
-          renderItem={() => <SkeletonCard isGrid={viewMode === "grid"} />}
-          contentContainerStyle={styles.listContent}
-          scrollEnabled={false}
-        />
-      ) : (
-        <FlatList
-          key={viewMode}
-          data={filtered}
-          keyExtractor={(item) => item.name}
-          numColumns={viewMode === "grid" ? 2 : 1}
-          columnWrapperStyle={
-            viewMode === "grid" ? styles.columnWrapper : undefined
-          }
-          renderItem={({ item, index }) => (
-            <PokemonCard
-              item={item}
-              isGrid={viewMode === "grid"}
-              index={index}
-              onPress={() => navigation.navigate("Detail", { name: item.name })}
-            />
-          )}
-          onEndReached={search.trim() ? undefined : handleLoadMore}
-          onEndReachedThreshold={0.4}
-          refreshing={isRefreshing}
-          onRefresh={handleRefresh}
-          contentContainerStyle={
-            filtered.length === 0 ? styles.emptyContainer : styles.listContent
-          }
-          ListFooterComponent={
-            isFetching && allPokemon.length > 0 ? (
-              <View style={styles.footer}>
-                <ActivityIndicator size="small" color={Colors.primary} />
+    <>
+      {/* <SafeAreaView style={{ flex: 0, backgroundColor: Colors.background }} /> */}
+      <SafeAreaView style={styles.container}>
+        {header}
+        {isInitialLoad ? (
+          <FlatList
+            key={`skeleton-${viewMode}`}
+            data={Array.from({ length: SKELETON_COUNT })}
+            keyExtractor={(_, i) => `sk-${i}`}
+            numColumns={viewMode === "grid" ? 2 : 1}
+            renderItem={() => <SkeletonCard isGrid={viewMode === "grid"} />}
+            contentContainerStyle={styles.listContent}
+            scrollEnabled={false}
+          />
+        ) : (
+          <FlatList
+            key={viewMode}
+            data={filtered}
+            keyExtractor={(item) => item.name}
+            numColumns={viewMode === "grid" ? 2 : 1}
+            columnWrapperStyle={
+              viewMode === "grid" ? styles.columnWrapper : undefined
+            }
+            renderItem={({ item, index }) => (
+              <PokemonCard
+                item={item}
+                isGrid={viewMode === "grid"}
+                index={index}
+                onPress={() =>
+                  navigation.navigate("Detail", { name: item.name })
+                }
+              />
+            )}
+            onEndReached={search.trim() ? undefined : handleLoadMore}
+            onEndReachedThreshold={0.4}
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            contentContainerStyle={
+              filtered.length === 0 ? styles.emptyContainer : styles.listContent
+            }
+            ListFooterComponent={
+              isFetching && allPokemon.length > 0 ? (
+                <View style={styles.footer}>
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                </View>
+              ) : null
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyEmoji}>🔍</Text>
+                <Text style={styles.emptyTitle}>No Pokémon found</Text>
+                <Text style={styles.emptySubtitle}>
+                  Try a different name or filter
+                </Text>
               </View>
-            ) : null
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyEmoji}>🔍</Text>
-              <Text style={styles.emptyTitle}>No Pokémon found</Text>
-              <Text style={styles.emptySubtitle}>
-                Try a different name or filter
-              </Text>
-            </View>
-          }
-          showsVerticalScrollIndicator={false}
-        />
-      )}
-    </SafeAreaView>
+            }
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+      </SafeAreaView>
+    </>
   );
 }
 
