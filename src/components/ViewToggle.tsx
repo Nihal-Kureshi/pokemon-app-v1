@@ -1,7 +1,8 @@
 import React, { useRef, useEffect } from "react";
-import { TouchableOpacity, StyleSheet, View, Text, Animated } from "react-native";
+import { TouchableOpacity, StyleSheet, View, Animated } from "react-native";
 import { ViewMode } from "../types/Pokemon";
 import { Colors, Radius, Spacing, Shadow } from "../theme";
+import { Ionicons } from "@expo/vector-icons";
 
 interface Props {
   mode: ViewMode;
@@ -32,14 +33,22 @@ export default function ViewToggle({ mode, onToggle }: Props) {
         style={styles.btn}
         hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       >
-        <Text style={[styles.icon, mode === "grid" && styles.iconActive]}>⊞</Text>
+        <Ionicons
+          name="grid-outline"
+          size={16}
+          color={mode === "grid" ? Colors.primary : Colors.textMuted}
+        />
       </TouchableOpacity>
       <TouchableOpacity
         onPress={() => mode !== "list" && onToggle()}
         style={styles.btn}
         hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       >
-        <Text style={[styles.icon, mode === "list" && styles.iconActive]}>☰</Text>
+        <Ionicons
+          name="list-outline"
+          size={18}
+          color={mode === "list" ? Colors.primary : Colors.textMuted}
+        />
       </TouchableOpacity>
     </View>
   );
@@ -48,10 +57,12 @@ export default function ViewToggle({ mode, onToggle }: Props) {
 const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
-    backgroundColor: Colors.border,
-    borderRadius: Radius.full,
+    backgroundColor: "#E9EDF4",
+    borderRadius: 16,
     padding: 3,
     position: "relative",
+    borderWidth: 1,
+    borderColor: "#DDE3EC",
   },
   pill: {
     position: "absolute",
@@ -59,9 +70,13 @@ const styles = StyleSheet.create({
     left: 3,
     width: BTN_W,
     height: BTN_W - 6,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surface,
-    ...Shadow.light,
+    borderRadius: 13,
+    backgroundColor: "#FFFFFF",
+    shadowColor: Colors.shadow,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   btn: {
     width: BTN_W,
@@ -70,6 +85,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: Radius.full,
   },
-  icon: { fontSize: 15, color: Colors.textMuted },
-  iconActive: { color: Colors.primary },
 });

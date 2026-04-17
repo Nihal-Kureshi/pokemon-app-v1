@@ -1,6 +1,7 @@
 export interface PokemonListItem {
   name: string;
   url: string;
+  types?: string[];
 }
 
 export interface PokemonListResponse {
@@ -31,6 +32,7 @@ export interface PokemonStat {
 }
 
 export interface PokemonType {
+  slot: number;
   type: { name: string };
 }
 
@@ -52,6 +54,11 @@ export interface MoveDetail {
 
 export interface PokemonSpecies {
   evolution_chain: { url: string };
+  flavor_text_entries: {
+    flavor_text: string;
+    language: { name: string };
+    version: { name: string };
+  }[];
 }
 
 export interface EvolutionChain {
@@ -69,10 +76,15 @@ export interface PokemonDetail {
   name: string;
   height: number;
   weight: number;
+  base_experience: number;
   sprites: {
     front_default: string | null;
     back_default: string | null;
   };
+  abilities: {
+    ability: { name: string; url: string };
+    is_hidden: boolean;
+  }[];
   types: PokemonType[];
   stats: PokemonStat[];
   moves: PokemonMove[];

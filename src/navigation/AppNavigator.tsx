@@ -1,7 +1,7 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/Pokemon";
-import { Colors, Typography } from "../theme";
+import { Colors } from "../theme";
 
 import HomeScreen from "../screens/HomeScreen";
 import FilterScreen from "../screens/FilterScreen";
@@ -36,7 +36,7 @@ export default function AppNavigator() {
         <Stack.Screen
           name="Detail"
           component={DetailScreen}
-          options={{ animation: "slide_from_right" }}
+          options={{ headerShown: false, animation: "slide_from_right" }}
         />
       </Stack.Navigator>
     </NavigationContainer>

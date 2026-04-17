@@ -6,11 +6,14 @@ import {
   ScrollView,
   ActivityIndicator,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   Animated,
+  TouchableOpacity,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { RootStackParamList, PokemonStat, PokemonType } from "../types/Pokemon";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { RootStackParamList } from "../types/Pokemon";
 import { useGetPokemonDetailQuery } from "../api/pokemonApi";
 import {
   Colors,
@@ -19,89 +22,20 @@ import {
   Radius,
   Shadow,
   Typography,
+  TypeGradients,
 } from "../theme";
-import MoveCard from "../components/MoveCard";
 import EvolutionChainSection from "../components/EvolutionChainSection";
+import { rgba } from "../utils/color";
+import { LinearGradient } from "expo-linear-gradient";
+import SectionHeader from "../components/DetailScreen/SectionHeader";
+import AnimatedStatRow from "../components/DetailScreen/AnimatedStatRow";
+import TypeBadge from "../components/TypeBadge";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Detail">;
 
-const SCREEN_WIDTH = Dimensions.get("window").width;
-
-const STAT_ABBR: Record<string, string> = {
-  hp: "HP",
-  attack: "ATK",
-  defense: "DEF",
-  "special-attack": "SpA",
-  "special-defense": "SpD",
-  speed: "SPD",
-};
-
-function statColor(value: number): string {
-  if (value >= 100) return "#4CAF50";
-  if (value >= 70) return "#8BC34A";
-  if (value >= 50) return "#FFC107";
-  return "#FF5722";
-}
-
-function TypeBadge({ type }: { type: PokemonType }) {
-  const name = type.type.name;
-  const bg = TypeColors[name] ?? Colors.textMuted;
-  return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={styles.badgeText}>{name}</Text>
-    </View>
-  );
-}
-
-function AnimatedStatRow({
-  stat,
-  delay,
-}: {
-  stat: PokemonStat;
-  delay: number;
-}) {
-  const pct = Math.min((stat.base_stat / 255) * 100, 100);
-  const label = STAT_ABBR[stat.stat.name] ?? stat.stat.name;
-  const color = statColor(stat.base_stat);
-  const widthAnim = useRef(new Animated.Value(0)).current;
-  const opacityAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(opacityAnim, {
-        toValue: 1,
-        duration: 300,
-        delay,
-        useNativeDriver: true,
-      }),
-      Animated.timing(widthAnim, {
-        toValue: pct,
-        duration: 600,
-        delay: delay + 100,
-        useNativeDriver: false,
-      }),
-    ]).start();
-  }, []);
-
-  const barWidth = widthAnim.interpolate({
-    inputRange: [0, 100],
-    outputRange: ["0%", "100%"],
-  });
-
-  return (
-    <Animated.View style={[styles.statRow, { opacity: opacityAnim }]}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={[styles.statValue, { color }]}>{stat.base_stat}</Text>
-      <View style={styles.barBg}>
-        <Animated.View
-          style={[styles.barFill, { width: barWidth, backgroundColor: color }]}
-        />
-      </View>
-    </Animated.View>
-  );
-}
-
 export default function DetailScreen({ route, navigation }: Props) {
+  const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const { name } = route.params;
   const { data, isFetching, isError } = useGetPokemonDetailQuery(name);
   const heroScale = useRef(new Animated.Value(0.85)).current;
@@ -124,15 +58,6 @@ export default function DetailScreen({ route, navigation }: Props) {
     ]).start();
   }, [data]);
 
-  React.useLayoutEffect(() => {
-    navigation.setOptions({
-      title: name.charAt(0).toUpperCase() + name.slice(1),
-      headerStyle: { backgroundColor: Colors.background },
-      headerTintColor: Colors.textPrimary,
-      headerShadowVisible: false,
-    });
-  }, [name]);
-
   if (isFetching) {
     return (
       <View style={styles.centered}>
@@ -152,29 +77,8 @@ export default function DetailScreen({ route, navigation }: Props) {
 
   const primaryType = data.types[0]?.type.name ?? "normal";
   const primaryColor = TypeColors[primaryType] ?? Colors.textMuted;
+  const gradient = TypeGradients[primaryType] ?? TypeGradients.normal;
   const heroSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${data.id}.png`;
-
-  // Level-up moves only, sorted by level
-  const levelUpMoves = data.moves
-    .filter((m) =>
-      m.version_group_details.some(
-        (v) => v.move_learn_method.name === "level-up",
-      ),
-    )
-    .sort((a, b) => {
-      const aLv = Math.min(
-        ...a.version_group_details
-          .filter((v) => v.move_learn_method.name === "level-up")
-          .map((v) => v.level_learned_at),
-      );
-      const bLv = Math.min(
-        ...b.version_group_details
-          .filter((v) => v.move_learn_method.name === "level-up")
-          .map((v) => v.level_learned_at),
-      );
-      return aLv - bLv;
-    })
-    .slice(0, 8);
 
   return (
     <ScrollView
@@ -182,23 +86,42 @@ export default function DetailScreen({ route, navigation }: Props) {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      {/* Hero */}
-      <View style={[styles.hero, { backgroundColor: primaryColor + "28" }]}>
+      <LinearGradient
+        colors={gradient}
+        start={{ x: 0.05, y: 0.0 }}
+        end={{ x: 0.95, y: 1.0 }}
+        style={[
+          styles.hero,
+          {
+            width: screenWidth,
+            paddingTop: insets.top + Spacing.xl,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={[styles.backButton, { top: insets.top + Spacing.md }]}
+        >
+          <Ionicons
+            name="chevron-back"
+            size={24}
+            color={Colors.textSecondary}
+          />
+        </TouchableOpacity>
         <View
           style={[
             styles.heroBubble,
             styles.heroBubbleLg,
-            { backgroundColor: primaryColor + "14" },
+            { backgroundColor: rgba("#FFFFFF", 0.2) },
           ]}
         />
         <View
           style={[
             styles.heroBubble,
             styles.heroBubbleSm,
-            { backgroundColor: primaryColor + "20" },
+            { backgroundColor: rgba("#FFFFFF", 0.2) },
           ]}
         />
-        <Text style={styles.heroId}>#{String(data.id).padStart(3, "0")}</Text>
         <Text style={styles.heroName}>
           {data.name.charAt(0).toUpperCase() + data.name.slice(1)}
         </Text>
@@ -211,18 +134,15 @@ export default function DetailScreen({ route, navigation }: Props) {
           resizeMode="contain"
           fadeDuration={0}
         />
-      </View>
+      </LinearGradient>
 
-      {/* Body */}
       <View style={styles.body}>
-        {/* Types */}
         <View style={styles.typesRow}>
           {data.types.map((t) => (
-            <TypeBadge key={t.type.name} type={t} />
+            <TypeBadge type={t.type.name} />
           ))}
         </View>
 
-        {/* Height / Weight */}
         <View style={styles.infoCard}>
           <View style={styles.infoBox}>
             <Text style={styles.infoValue}>
@@ -239,7 +159,6 @@ export default function DetailScreen({ route, navigation }: Props) {
           </View>
         </View>
 
-        {/* Evolution Chain */}
         <SectionHeader title="Evolution" accent={primaryColor} />
         <View style={styles.evoCard}>
           <EvolutionChainSection
@@ -250,45 +169,30 @@ export default function DetailScreen({ route, navigation }: Props) {
           />
         </View>
 
-        {/* Base Stats */}
+        <SectionHeader title="Abilities" accent={primaryColor} />
+        <View style={styles.abilitiesCard}>
+          {data.abilities.map((ability) => (
+            <View key={ability.ability.name} style={styles.abilityRow}>
+              <Text style={styles.abilityName}>
+                {ability.ability.name.replace(/-/g, " ").toUpperCase()}
+              </Text>
+              {ability.is_hidden && (
+                <View style={styles.hiddenBadge}>
+                  <Text style={styles.hiddenBadgeText}>Hidden</Text>
+                </View>
+              )}
+            </View>
+          ))}
+        </View>
+
         <SectionHeader title="Base Stats" accent={primaryColor} />
         <View style={styles.statsCard}>
           {data.stats.map((s, i) => (
             <AnimatedStatRow key={s.stat.name} stat={s} delay={i * 80} />
           ))}
         </View>
-
-        {/* Level-up Moves */}
-        <SectionHeader
-          title="Level-up Moves"
-          accent={primaryColor}
-          badge={`${data.moves.length} total`}
-        />
-        <View style={styles.movesCard}>
-          {levelUpMoves.map((m) => (
-            <MoveCard key={m.move.name} move={m} />
-          ))}
-        </View>
       </View>
     </ScrollView>
-  );
-}
-
-function SectionHeader({
-  title,
-  accent,
-  badge,
-}: {
-  title: string;
-  accent: string;
-  badge?: string;
-}) {
-  return (
-    <View style={styles.sectionHeader}>
-      <View style={[styles.sectionAccent, { backgroundColor: accent }]} />
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {badge && <Text style={styles.sectionBadge}>{badge}</Text>}
-    </View>
   );
 }
 
@@ -305,12 +209,28 @@ const styles = StyleSheet.create({
   errorText: { ...Typography.body, color: Colors.primary },
 
   hero: {
-    width: SCREEN_WIDTH,
-    paddingTop: Spacing.xl,
     paddingBottom: 64,
     alignItems: "center",
     overflow: "hidden",
     position: "relative",
+  },
+  backButton: {
+    position: "absolute",
+    left: Spacing.lg,
+    zIndex: 10,
+    width: 36,
+    height: 36,
+    borderRadius: Radius.full,
+    backgroundColor: "#F8FAFD",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: "#E6E9F0",
+    shadowColor: Colors.shadow,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   heroBubble: { position: "absolute", borderRadius: 999 },
   heroBubbleLg: { width: 220, height: 220, bottom: -60, right: -40 },
@@ -319,11 +239,11 @@ const styles = StyleSheet.create({
   heroName: {
     fontSize: 28,
     fontWeight: "800",
-    color: Colors.textPrimary,
+    color: "#FFFFFF",
     marginBottom: Spacing.md,
     letterSpacing: -0.3,
   },
-  heroImage: { width: 210, height: 210, zIndex: 1 },
+  heroImage: { width: 240, height: 240, zIndex: 1 },
 
   body: {
     backgroundColor: Colors.surface,
@@ -367,25 +287,43 @@ const styles = StyleSheet.create({
   infoLabel: { ...Typography.caption, color: Colors.textMuted, marginTop: 3 },
   infoDivider: { width: 1, height: 36, backgroundColor: Colors.border },
 
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-  },
-  sectionAccent: { width: 4, height: 18, borderRadius: 2 },
-  sectionTitle: { ...Typography.subtitle, color: Colors.textPrimary },
-  sectionBadge: {
-    ...Typography.caption,
-    color: Colors.textMuted,
-    marginLeft: "auto" as any,
-  },
-
   evoCard: {
     backgroundColor: Colors.background,
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     marginBottom: Spacing.xl,
+  },
+
+  abilitiesCard: {
+    backgroundColor: Colors.background,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.xl,
+  },
+  abilityRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  abilityName: {
+    ...Typography.body,
+    color: Colors.textPrimary,
+    fontWeight: "600",
+    flex: 1,
+  },
+  hiddenBadge: {
+    backgroundColor: Colors.primary + "15",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  hiddenBadgeText: {
+    color: Colors.primary,
+    fontSize: 10,
+    fontWeight: "700",
   },
 
   statsCard: {
@@ -395,30 +333,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     marginBottom: Spacing.xl,
   },
-  statRow: { flexDirection: "row", alignItems: "center" },
-  statLabel: {
-    width: 44,
-    fontSize: 11,
-    fontWeight: "700",
-    color: Colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  statValue: {
-    width: 36,
-    fontSize: 13,
-    fontWeight: "700",
-    textAlign: "right",
-    marginRight: Spacing.sm,
-  },
-  barBg: {
-    flex: 1,
-    height: 8,
-    backgroundColor: Colors.border,
-    borderRadius: Radius.full,
-    overflow: "hidden",
-  },
-  barFill: { height: "100%", borderRadius: Radius.full },
 
   movesCard: {
     backgroundColor: Colors.background,

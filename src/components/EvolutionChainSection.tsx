@@ -13,6 +13,8 @@ import {
 } from "../api/pokemonApi";
 import { EvolutionLink } from "../types/Pokemon";
 import { Colors, Spacing, Radius, Shadow } from "../theme";
+import { getSpriteUrl } from "../utils/getSpiritImage";
+import { getIdFromUrl } from "../utils/getIdFromUrl";
 
 interface Props {
   speciesUrl: string;
@@ -26,24 +28,17 @@ interface FlatEvo {
 }
 
 function flattenChain(link: EvolutionLink): FlatEvo[] {
-  const idFromUrl = (url: string) =>
-    url.split("/").filter(Boolean).pop() ?? "1";
   const current: FlatEvo = {
     name: link.species.name,
-    id: idFromUrl(link.species.url),
+    id: getIdFromUrl(link.species.url),
     minLevel: null,
   };
   if (link.evolves_to.length === 0) return [current];
-  // take first evolution path only (handles branching like Eevee gracefully)
   const next = link.evolves_to[0];
   const minLevel = next.evolution_details[0]?.min_level ?? null;
   const rest = flattenChain(next);
   rest[0].minLevel = minLevel;
   return [current, ...rest];
-}
-
-function getSpriteUrl(id: string) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 }
 
 export default function EvolutionChainSection({
@@ -81,7 +76,6 @@ export default function EvolutionChainSection({
     <View style={styles.row}>
       {chain.map((evo, i) => (
         <React.Fragment key={evo.name}>
-          {/* Arrow + level between evolutions */}
           {i > 0 && (
             <View style={styles.arrow}>
               <Text style={styles.arrowIcon}>›</Text>

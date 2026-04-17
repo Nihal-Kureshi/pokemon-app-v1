@@ -1,116 +1,25 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
-  Image,
   FlatList,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Animated,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types/Pokemon";
 import { useGetTypesQuery } from "../api/pokemonApi";
 import { useFilter } from "../context/FilterContext";
-import { Colors, TypeColors, Spacing, Radius, Typography } from "../theme";
+import { Colors, Spacing, Radius, Typography } from "../theme";
+import AnimatedChip from "../components/FilterScreen/AnimatedChip";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Filter">;
 
 const ALL_OPTION = { name: "all", url: "" };
-
-// Representative Pokémon ID for each type
-const TYPE_POKEMON_ID: Record<string, string> = {
-  all: "25", // Pikachu
-  fire: "6", // Charizard
-  water: "9", // Blastoise
-  grass: "3", // Venusaur
-  electric: "135", // Jolteon
-  psychic: "150", // Mewtwo
-  ice: "131", // Lapras
-  dragon: "149", // Dragonite
-  dark: "197", // Umbreon
-  fairy: "35", // Clefairy
-  fighting: "448", // Lucario
-  flying: "16", // Pidgey
-  poison: "29", // Nidoran♀
-  ground: "28", // Sandslash
-  rock: "74", // Geodude
-  bug: "12", // Butterfree
-  ghost: "94", // Gengar
-  steel: "208", // Steelix
-  normal: "143", // Snorlax
-};
-
-function getSpriteUrl(id: string): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-}
-
-function AnimatedChip({
-  name,
-  isActive,
-  onPress,
-}: {
-  name: string;
-  isActive: boolean;
-  onPress: () => void;
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const typeColor = TypeColors[name] ?? Colors.primary;
-  const pokeId = TYPE_POKEMON_ID[name] ?? "132";
-  const spriteUri = getSpriteUrl(pokeId);
-
-  const handlePress = () => {
-    Animated.sequence([
-      Animated.spring(scale, {
-        toValue: 0.88,
-        useNativeDriver: true,
-        speed: 50,
-        bounciness: 0,
-      }),
-      Animated.spring(scale, {
-        toValue: 1,
-        useNativeDriver: true,
-        speed: 20,
-        bounciness: 6,
-      }),
-    ]).start();
-    onPress();
-  };
-
-  return (
-    <Animated.View style={[styles.chipWrap, { transform: [{ scale }] }]}>
-      <TouchableOpacity
-        style={[
-          styles.chip,
-          isActive
-            ? {
-                backgroundColor: typeColor + "22",
-                borderColor: typeColor,
-                borderWidth: 2,
-              }
-            : styles.chipInactive,
-        ]}
-        onPress={handlePress}
-        activeOpacity={0.85}
-      >
-        <Image
-          source={{ uri: spriteUri }}
-          style={styles.chipSprite}
-          resizeMode="contain"
-        />
-        <Text style={[styles.chipText, isActive && { color: typeColor }]}>
-          {name === "all" ? "All" : name}
-        </Text>
-        {isActive && (
-          <View
-            style={[styles.chipActiveDot, { backgroundColor: typeColor }]}
-          />
-        )}
-      </TouchableOpacity>
-    </Animated.View>
-  );
-}
 
 export default function FilterScreen({ navigation }: Props) {
   const { selectedType, setSelectedType } = useFilter();
@@ -125,68 +34,96 @@ export default function FilterScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.sheet}>
-      {/* Drag handle */}
-      <View style={styles.handle} />
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <View style={styles.sheet}>
+        <View style={styles.handle} />
 
-      {/* Header */}
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>Filter by Type</Text>
-        {selected !== "all" && (
-          <TouchableOpacity
-            onPress={() => setSelected("all")}
-            style={styles.clearBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.clearText}>Clear</Text>
-          </TouchableOpacity>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.title}>Filter by Type</Text>
+            <Text style={styles.subtitle}>
+              Select one type to refine your feed
+            </Text>
+          </View>
+          <View style={styles.headerActions}>
+            {selected !== "all" && (
+              <TouchableOpacity
+                onPress={() => setSelected("all")}
+                style={styles.clearBtn}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="refresh" size={14} color={Colors.primary} />
+                <Text style={styles.clearText}>Reset</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.closeBtn}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="close" size={18} color={Colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {isError && <Text style={styles.error}>Failed to load types.</Text>}
+
+        {isFetching ? (
+          <ActivityIndicator
+            size="large"
+            color={Colors.primary}
+            style={styles.loader}
+          />
+        ) : (
+          <FlatList
+            data={types}
+            keyExtractor={(item) => item.name}
+            numColumns={3}
+            contentContainerStyle={styles.grid}
+            columnWrapperStyle={styles.gridRow}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => (
+              <AnimatedChip
+                name={item.name}
+                isActive={selected === item.name}
+                onPress={() => setSelected(item.name)}
+              />
+            )}
+          />
         )}
+
+        <View style={styles.footer}>
+          <LinearGradient
+            colors={["#F05A4B", "#DD3A2B"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.applyBtnGradient}
+          >
+            <TouchableOpacity
+              style={styles.applyBtn}
+              onPress={handleApply}
+              activeOpacity={0.88}
+            >
+              <Text style={styles.applyText}>
+                {selected === "all" ? "Show All Pokémon" : `Apply: ${selected}`}
+              </Text>
+              <Ionicons name="arrow-forward" size={16} color={Colors.surface} />
+            </TouchableOpacity>
+          </LinearGradient>
+        </View>
       </View>
-
-      {isError && <Text style={styles.error}>Failed to load types.</Text>}
-
-      {isFetching ? (
-        <ActivityIndicator
-          size="large"
-          color={Colors.primary}
-          style={styles.loader}
-        />
-      ) : (
-        <FlatList
-          data={types}
-          keyExtractor={(item) => item.name}
-          numColumns={3}
-          contentContainerStyle={styles.grid}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <AnimatedChip
-              name={item.name}
-              isActive={selected === item.name}
-              onPress={() => setSelected(item.name)}
-            />
-          )}
-        />
-      )}
-
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={styles.applyBtn}
-          onPress={handleApply}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.applyText}>
-            {selected === "all" ? "Show All Pokémon" : `Apply · ${selected}`}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
   sheet: {
     flex: 1,
-    backgroundColor: Colors.surface,
+    backgroundColor: "#FBFCFE",
     borderTopLeftRadius: Radius.xxl,
     borderTopRightRadius: Radius.xxl,
     paddingTop: Spacing.sm,
@@ -201,78 +138,82 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     paddingHorizontal: Spacing.xl,
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   title: { ...Typography.title, color: Colors.textPrimary },
+  subtitle: {
+    ...Typography.caption,
+    color: Colors.textMuted,
+    marginTop: 4,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginTop: 2,
+  },
   clearBtn: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 1,
     borderRadius: Radius.full,
-    backgroundColor: Colors.background,
+    backgroundColor: "rgba(231, 76, 60, 0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(231, 76, 60, 0.20)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   clearText: {
     ...Typography.caption,
     color: Colors.primary,
     fontWeight: "700",
   },
+  closeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F2F4F8",
+    borderWidth: 1,
+    borderColor: "#E4E8F0",
+  },
 
   loader: { marginTop: 40 },
   error: { textAlign: "center", color: Colors.primary, marginTop: Spacing.xl },
 
   grid: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xl },
-
-  chipWrap: { flex: 1, padding: Spacing.xs },
-  chip: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.xs,
-    borderRadius: Radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1.5,
-  },
-  chipInactive: {
-    backgroundColor: Colors.background,
-    borderColor: Colors.border,
-  },
-  chipSprite: {
-    width: 56,
-    height: 56,
-  },
-  chipActiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginTop: 2,
-  },
-  chipText: {
-    fontSize: 11,
-    fontWeight: "700",
-    textTransform: "capitalize",
-    color: Colors.textSecondary,
-    marginTop: 2,
-    letterSpacing: 0.2,
+  gridRow: {
+    justifyContent: "space-between",
   },
 
   footer: {
     paddingHorizontal: Spacing.xl,
     paddingBottom: Spacing.xxl,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    paddingTop: Spacing.md,
+    borderTopWidth: 1.5,
+    borderTopColor: "#E7EBF2",
+    backgroundColor: "rgba(255,255,255,0.92)",
   },
-  applyBtn: {
-    backgroundColor: Colors.primary,
-    borderRadius: Radius.lg,
-    paddingVertical: Spacing.lg - 2,
-    alignItems: "center",
+  applyBtnGradient: {
+    borderRadius: Radius.xl,
     shadowColor: Colors.shadow,
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.14,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 5,
+  },
+  applyBtn: {
+    borderRadius: Radius.xl,
+    paddingVertical: Spacing.lg - 2,
+    paddingHorizontal: Spacing.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: Spacing.xs,
   },
   applyText: {
     ...Typography.subtitle,

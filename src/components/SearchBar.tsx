@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
-import { TextInput, StyleSheet, View, Animated, TouchableOpacity, Text } from "react-native";
+import { TextInput, StyleSheet, View, Animated, TouchableOpacity } from "react-native";
 import { Colors, Radius, Spacing, Shadow } from "../theme";
+import { Ionicons } from "@expo/vector-icons";
 
 interface Props {
   value: string;
@@ -26,8 +27,8 @@ export default function SearchBar({ value, onChange }: Props) {
   });
 
   return (
-    <Animated.View style={[styles.container, { borderColor }]}>
-      <Text style={styles.icon}>🔍</Text>
+    <Animated.View style={[styles.container, focused && styles.containerFocused, { borderColor }]}>
+      <Ionicons name="search-outline" size={18} color={Colors.textMuted} style={styles.icon} />
       <TextInput
         style={styles.input}
         placeholder="Search Pokémon..."
@@ -42,7 +43,7 @@ export default function SearchBar({ value, onChange }: Props) {
       />
       {value.length > 0 && (
         <TouchableOpacity onPress={() => onChange("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={styles.clear}>✕</Text>
+          <Ionicons name="close" size={18} color={Colors.textMuted} />
         </TouchableOpacity>
       )}
     </Animated.View>
@@ -53,25 +54,29 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
+    backgroundColor: "#F3F5F9",
+    borderRadius: 18,
+    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm + 2,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    ...Shadow.light,
+    borderWidth: 1,
+    borderColor: "#E4E8F0",
+    shadowColor: Colors.shadow,
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
-  icon: { fontSize: 14, marginRight: Spacing.sm },
+  containerFocused: {
+    borderColor: Colors.primary,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 5,
+  },
+  icon: { marginRight: Spacing.sm },
   input: {
     flex: 1,
     fontSize: 15,
     color: Colors.textPrimary,
     paddingVertical: 0,
-  },
-  clear: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    fontWeight: "700",
-    paddingLeft: Spacing.xs,
   },
 });

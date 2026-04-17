@@ -1,34 +1,39 @@
 import React from "react";
 import { Text, StyleSheet, View } from "react-native";
-import { Colors, TypeColors, Radius, Spacing, Typography } from "../theme";
+import { Colors, TypeColors, Radius, Spacing } from "../theme";
+import { darkenHex, rgba } from "../utils/color";
 
 interface Props {
   type: string;
   size?: "sm" | "md" | "lg";
+  tone?: "solid" | "overlay";
 }
 
-export default function TypeBadge({ type, size = "md" }: Props) {
-  const bgColor = TypeColors[type.toLowerCase()] || Colors.textMuted;
-  const isDark = ["dark", "poison", "ghost", "fighting"].includes(
-    type.toLowerCase(),
-  );
+export default function TypeBadge({ type, size = "md", tone = "solid" }: Props) {
+  const base = TypeColors[type.toLowerCase()] || Colors.textMuted;
+  const bgColor =
+    tone === "overlay" ? rgba(darkenHex(base, 0.12), 0.34) : darkenHex(base, 0.12);
+  const badgeSizeStyle =
+    size === "sm" ? styles.badgeSM : size === "lg" ? styles.badgeLG : styles.badgeMD;
+  const textSizeStyle =
+    size === "sm" ? styles.textSM : size === "lg" ? styles.textLG : styles.textMD;
 
   return (
     <View
       style={[
         styles.badge,
-        styles[`badge${size.toUpperCase()}`],
+        badgeSizeStyle,
         { backgroundColor: bgColor },
       ]}
     >
       <Text
         style={[
           styles.text,
-          styles[`text${size.toUpperCase()}`],
-          { color: isDark ? "#FFFFFF" : "#FFFFFF" },
+          textSizeStyle,
+          { color: Colors.surface },
         ]}
       >
-        {type.charAt(0).toUpperCase() + type.slice(1)}
+        {type.toUpperCase()}
       </Text>
     </View>
   );
@@ -57,6 +62,7 @@ const styles = StyleSheet.create({
   text: {
     fontWeight: "700",
     letterSpacing: 0.3,
+    textTransform: "uppercase",
   },
   textSM: {
     fontSize: 9,
